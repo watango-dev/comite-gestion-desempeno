@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comité de Gestión Integral del Desempeño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface-2: #fafaf9;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.15);
+    --text-primary: #0b0b0a;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --radius: 8px;
+    --green: #1baf7a; --yellow: #eda100; --red: #e34948;
+    --blue: #2a78d6; --purple: #4a3aa7;
+    --green-bg: #e0f5ec; --green-text: #0a6644;
+    --yellow-bg: #fff5d6; --yellow-text: #7a5500;
+    --red-bg: #fde8e8; --red-text: #8c1c1c;
+    --blue-bg: #e8edfb; --blue-text: #1a3a8c;
+    --gray-bg: #f0efec; --gray-text: #52514e;
+    --purple-bg: #f5e8fb; --purple-text: #5a1a8c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110; --surface: #1c1c1a; --surface-2: #252523;
+      --border: rgba(255,255,255,0.09); --border-strong: rgba(255,255,255,0.15);
+      --text-primary: #f5f5f3; --text-secondary: #b5b3aa; --text-muted: #6e6d68;
+    }
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-primary); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+  /* Header */
+  .header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 1.75rem; }
+  .header-left h1 { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+  .header-left p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .filter-wrap { display: flex; align-items: center; gap: 8px; }
+  .filter-wrap label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  select { font-size: 13px; font-family: inherit; padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-primary); cursor: pointer; }
+
+  /* KPI row */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .85rem 1rem; }
+  .kpi-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi-value { font-size: 26px; font-weight: 600; line-height: 1; }
+  .kpi-sub { font-size: 11px; margin-top: 3px; }
+  .c-green { color: var(--green); } .c-yellow { color: var(--yellow); } .c-red { color: var(--red); } .c-gray { color: var(--text-muted); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; overflow-x: auto; }
+  .tab-btn { font-size: 13px; font-family: inherit; padding: 8px 16px; cursor: pointer; border: none; background: transparent; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color .15s; }
+  .tab-btn:hover { color: var(--text-primary); }
+  .tab-btn.active { color: var(--text-primary); border-bottom-color: var(--blue); font-weight: 500; }
+  .tab-pane { display: none; } .tab-pane.active { display: block; }
+
+  /* Panel */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; margin-bottom: 12px; }
+  .panel-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .panel-note { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 11px; font-weight: 500; color: var(--text-muted); text-align: left; padding: 5px 8px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text-primary); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface-2); }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 20px; white-space: nowrap; }
+  .b-done { background: var(--green-bg); color: var(--green-text); }
+  .b-proc { background: var(--yellow-bg); color: var(--yellow-text); }
+  .b-pend { background: var(--gray-bg); color: var(--gray-text); }
+  .b-venc { background: var(--red-bg); color: var(--red-text); }
+  .palanca { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; background: var(--blue-bg); color: var(--blue-text); }
+
+  /* Charts grid */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media(max-width: 580px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-wrap { position: relative; height: 180px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Priority bars */
+  .pbar { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 8px; border-left-width: 3px; }
+  .pbar.high { border-left-color: var(--red); }
+  .pbar.med  { border-left-color: var(--yellow); }
+  .pbar.low  { border-left-color: var(--text-muted); }
+  .pbar-info { flex: 1; }
+  .pbar-name { font-size: 13px; font-weight: 500; }
+  .pbar-svc  { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .pbar-right { text-align: right; flex-shrink: 0; }
+  .pbar-score { font-size: 20px; font-weight: 600; margin-top: 4px; }
+  .sc-high { color: var(--red); } .sc-med { color: var(--yellow); } .sc-low { color: var(--text-muted); }
+  .areas { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+  .ac { font-size: 11px; padding: 2px 7px; border-radius: 20px; }
+  .ac-cx  { background: var(--blue-bg);   color: var(--blue-text); }
+  .ac-cal { background: var(--yellow-bg); color: var(--yellow-text); }
+  .ac-cap { background: var(--green-bg);  color: var(--green-text); }
+  .ac-op  { background: var(--purple-bg); color: var(--purple-text); }
+  .ac-off { background: var(--gray-bg);   color: var(--text-muted); opacity: .5; }
+  .transversal-high { background: var(--red-bg);    color: var(--red-text); }
+  .transversal-med  { background: var(--yellow-bg); color: var(--yellow-text); }
+  .transversal-low  { background: var(--gray-bg);   color: var(--gray-text); }
+
+  /* Asesor rows */
+  .asesor-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .asesor-row:last-child { border-bottom: none; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue-bg); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--blue-text); flex-shrink: 0; }
+  .asesor-info { flex: 1; }
+  .asesor-name { font-size: 13px; font-weight: 500; }
+  .asesor-meta { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .asesor-score { font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  /* Lessons */
+  .lesson { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+  .l-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .l-learn { background: var(--blue-bg); } .l-rep { background: var(--green-bg); } .l-avoid { background: var(--red-bg); }
+  .lesson p { font-size: 13px; color: var(--text-primary); line-height: 1.5; padding-top: 4px; }
+
+  /* Pills */
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill { font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border-strong); color: var(--text-secondary); }
+
+  /* Risk prob */
+  .prob-alta { color: var(--red); font-weight: 500; }
+  .prob-media { color: var(--yellow); font-weight: 500; }
+  .prob-baja { color: var(--green); font-weight: 500; }
+
+  .empty { text-align: center; font-size: 13px; color: var(--text-muted); padding: 2rem 0; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  /* Footer */
+  .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 3rem; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Comité de Gestión Integral del Desempeño</h1>
+      <p>Contact Center · Dashboard ejecutivo</p>
+    </div>
+    <div class="filter-wrap">
+      <label for="fechaSelect">Fecha de comité:</label>
+      <select id="fechaSelect" onchange="applyFilter()">
+        <option value="all">Todos los comités</option>
+        <option value="46189">02 ene 2025</option>
+        <option value="46206">25 ene 2025</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(this,'t-acciones')">Acciones</button>
+    <button class="tab-btn" onclick="switchTab(this,'t-procesos')">Procesos ofensores</button>
+    <button class="tab-btn" onclick="switchTab(this,'t-asesores')">Asesores ofensores</button>
+    <button class="tab-btn" onclick="switchTab(this,'t-riesgos')">Riesgos emergentes</button>
+    <button class="tab-btn" onclick="switchTab(this,'t-lecciones')">Lecciones aprendidas</button>
+  </div>
+
+  <!-- Tab: Acciones -->
+  <div id="t-acciones" class="tab-pane active">
+    <div class="panel">
+      <div class="panel-title">📋 Acta de acciones</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Servicio</th><th>Problema</th><th>Acción</th><th>Responsable</th><th>Palanca</th><th>KPI objetivo</th><th>KPI resultado</th><th>Estado</th><th>¿Efectivo?</th></tr></thead>
+          <tbody id="accionesTbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="charts-grid">
+      <div class="panel">
+        <div class="panel-title">Estado de acciones</div>
+        <div class="chart-wrap"><canvas id="chartEstado" role="img" aria-label="Gráfico de estado de acciones"></canvas></div>
+        <div class="legend" id="legendEstado"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Palancas utilizadas</div>
+        <div class="chart-wrap"><canvas id="chartPalancas" role="img" aria-label="Palancas de mejora utilizadas"></canvas></div>
+        <div class="legend" id="legendPalancas"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Procesos ofensores -->
+  <div id="t-procesos" class="tab-pane">
+    <div class="panel">
+      <div class="panel-title">⚠️ Procesos ofensores — prioridad por transversalidad</div>
+      <p class="panel-note">El puntaje indica cuántas áreas (CX, Calidad, Capacitación, Operación) reportan el proceso como ofensor. A mayor puntaje, mayor necesidad de acción coordinada entre áreas.</p>
+      <div id="procesosOfensores"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Asesores ofensores -->
+  <div id="t-asesores" class="tab-pane">
+    <div class="panel">
+      <div class="panel-title">👤 Asesores ofensores — prioridad por transversalidad</div>
+      <p class="panel-note">El puntaje indica en cuántas áreas el asesor es identificado como ofensor. Quienes superan 3/4 requieren intervención coordinada.</p>
+      <div id="asesoresOfensores"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Riesgos -->
+  <div id="t-riesgos" class="tab-pane">
+    <div class="panel">
+      <div class="panel-title">📡 Riesgos emergentes</div>
+      <p class="panel-note">Riesgos identificados antes de que aparezcan en los indicadores. Revisión proactiva para anticipar impacto operacional.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Riesgo identificado</th><th>Prob.</th><th>Impacto</th><th>Mitigación</th><th>Responsable</th><th>Estado</th></tr></thead>
+          <tbody id="riesgosTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Lecciones -->
+  <div id="t-lecciones" class="tab-pane">
+    <div class="panel">
+      <div class="panel-title">💡 Lecciones aprendidas</div>
+      <div id="leccionesList"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📚 Biblioteca de palancas disponibles</div>
+      <div class="pills">
+        <span class="pill">Coaching individual</span><span class="pill">Coaching grupal</span><span class="pill">Role Play</span>
+        <span class="pill">Refuerzo inicio de turno</span><span class="pill">Taller práctico casos reales</span>
+        <span class="pill">Evaluaciones rápidas de conocimiento</span><span class="pill">Seguimiento diario ofensores</span>
+        <span class="pill">Plan individual de mejora</span><span class="pill">Observación en vivo</span>
+        <span class="pill">Análisis causas AHT elevado</span><span class="pill">Compartir mejores prácticas</span>
+        <span class="pill">Reconocimiento buenas prácticas</span><span class="pill">Publicación de rankings</span>
+        <span class="pill">Monitoreo dirigido</span><span class="pill">Calibraciones internas</span>
+        <span class="pill">Análisis de detractores</span><span class="pill">Microlearning</span>
+        <span class="pill">Certificaciones</span><span class="pill">Simplificación de journey</span>
+        <span class="pill">Ajuste de dotación</span><span class="pill">Gestión de adherencia</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Comité de Gestión Integral del Desempeño · Actualizado manualmente al subir nueva versión del archivo</div>
+</div>
+
+<script>
+// ── DATOS ──────────────────────────────────────────────────────────────────
+// Para agregar un nuevo comité: duplica el bloque de registros y cambia la fecha.
+// La fecha es el número de serie Excel (días desde 1900-01-01).
+// 46189 = 02 ene 2025  |  46206 = 25 ene 2025
+
+const FECHAS = { '46189': '02 ene 2025', '46206': '25 ene 2025' };
+
+const DATA = {
+  acciones: [
+    {fecha:'46189',svc:'Call Center',problema:'Facturación (Prorrateo) – Errores en nueva facturación',accion:'Capacitación nueva forma de facturar + Q&A y Evaluación',resp:'Capacitación',palanca:'Capacitación',kpiObj:'PECUF: 79',kpiRes:'PECUF: 90',estado:'Concluido',efectivo:'SI'},
+    {fecha:'46189',svc:'Call Center',problema:'Facturación (Prorrateo) – Errores en nueva facturación',accion:'Monitoreo estratificado sobre atenciones de prorrateo',resp:'Calidad',palanca:'Calidad',kpiObj:'PECUF: 79',kpiRes:'',estado:'En Proceso',efectivo:'',vencido:true},
+    {fecha:'46189',svc:'Call Center',problema:'Facturación (Prorrateo) – Errores en nueva facturación',accion:'Coaching grupal enfocado en prorrateo',resp:'Coordinadores',palanca:'Operaciones',kpiObj:'NPS · PECUF',kpiRes:'',estado:'Pendiente',efectivo:''},
+    {fecha:'46189',svc:'Call Center',problema:'Facturación (Prorrateo) – Ofensores reincidentes',accion:'Coaching individual + RolePlay + compromisos escritos',resp:'Coordinadores',palanca:'Operaciones',kpiObj:'NPS · PECUF',kpiRes:'',estado:'En Proceso',efectivo:''},
+    {fecha:'46189',svc:'Call Center',problema:'Facturación (Prorrateo) – Ofensores reincidentes',accion:'Sanción a ofensores que siguen sin cumplir',resp:'Coordinadores',palanca:'Operaciones',kpiObj:'NPS · PECUF',kpiRes:'',estado:'En Proceso',efectivo:''},
+    {fecha:'46189',svc:'Call Center',problema:'Facturación (Prorrateo) – Mala experiencia del cliente',accion:'Medición NPS por proceso e identificación de ofensores',resp:'CX',palanca:'CX',kpiObj:'NPS',kpiRes:'',estado:'Pendiente',efectivo:''},
+    {fecha:'46206',svc:'Call Center',problema:'Problema N1',accion:'Acción 1',resp:'Capacitación',palanca:'Capacitación',kpiObj:'PECUF: 79',kpiRes:'PECUF: 90',estado:'Concluido',efectivo:'SI'},
+    {fecha:'46206',svc:'Call Center',problema:'Problema N1',accion:'Acción 2',resp:'Calidad',palanca:'Calidad',kpiObj:'PECUF: 79',kpiRes:'',estado:'En Proceso',efectivo:''},
+    {fecha:'46206',svc:'Call Center',problema:'Problema N1',accion:'Acción 3',resp:'Coordinadores',palanca:'Operaciones',kpiObj:'NPS · PECUF',kpiRes:'',estado:'Pendiente',efectivo:''},
+    {fecha:'46206',svc:'Call Center',problema:'Problema N2',accion:'Acción 4',resp:'Coordinadores',palanca:'Operaciones',kpiObj:'NPS · PECUF',kpiRes:'',estado:'En Proceso',efectivo:''},
+    {fecha:'46206',svc:'Call Center',problema:'Problema N3',accion:'Acción 5',resp:'Coordinadores',palanca:'Operaciones',kpiObj:'NPS · PECUF',kpiRes:'',estado:'En Proceso',efectivo:''},
+    {fecha:'46206',svc:'Call Center',problema:'Problema N4',accion:'Acción 6',resp:'CX',palanca:'CX',kpiObj:'NPS',kpiRes:'',estado:'Pendiente',efectivo:''},
+  ],
+  procesos: [
+    {fecha:'46189',svc:'Call Center',proceso:'Facturación (Prorrateo)',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46189',svc:'eCare Móvil',proceso:'Facturación (Prorrateo)',cx:'SI',cal:'NO',cap:'SI',op:'SI'},
+    {fecha:'46189',svc:'eCare Móvil',proceso:'Roaming',cx:'NO',cal:'SI',cap:'NO',op:'SI'},
+    {fecha:'46189',svc:'eCare Fijo',proceso:'No navega (modem Arris)',cx:'NO',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'Call Center',proceso:'Problema N1',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'eCare Móvil',proceso:'Problema N2',cx:'SI',cal:'NO',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'eCare Móvil',proceso:'Problema N3',cx:'NO',cal:'SI',cap:'NO',op:'SI'},
+    {fecha:'46206',svc:'eCare Fijo',proceso:'Problema N4',cx:'NO',cal:'SI',cap:'SI',op:'SI'},
+  ],
+  asesores: [
+    {fecha:'46189',svc:'Call Center',nombre:'Nombre 1',proceso:'Facturación (Prorrateo)',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46189',svc:'Call Center',nombre:'Nombre 2',proceso:'Facturación (Prorrateo)',cx:'SI',cal:'SI',cap:'NO',op:'SI'},
+    {fecha:'46189',svc:'eCare Móvil',nombre:'Nombre 3',proceso:'Facturación (Prorrateo)',cx:'NO',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46189',svc:'eCare Móvil',nombre:'Nombre 4',proceso:'Roaming',cx:'NO',cal:'SI',cap:'NO',op:'SI'},
+    {fecha:'46189',svc:'eCare Fijo',nombre:'Nombre 5',proceso:'No navega (modem Arris)',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46189',svc:'eCare Fijo',nombre:'Nombre 6',proceso:'No navega (modem Arris)',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'Call Center',nombre:'Nombre 1',proceso:'Problema N1',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'Call Center',nombre:'Nombre 2',proceso:'Problema N1',cx:'SI',cal:'SI',cap:'NO',op:'SI'},
+    {fecha:'46206',svc:'eCare Móvil',nombre:'Nombre 3',proceso:'Problema N1',cx:'NO',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'eCare Móvil',nombre:'Nombre 4',proceso:'Problema N2',cx:'NO',cal:'SI',cap:'NO',op:'SI'},
+    {fecha:'46206',svc:'eCare Fijo',nombre:'Nombre 5',proceso:'Problema N3',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+    {fecha:'46206',svc:'eCare Fijo',nombre:'Nombre 6',proceso:'Problema N3',cx:'SI',cal:'SI',cap:'SI',op:'SI'},
+  ],
+  riesgos: [
+    {riesgo:'Incremento de precio en julio — pronóstico de volumen y horas requeridas',prob:'Alta',impacto:'Alto',mit:'Proyectar volumen con tiempo para gestionar dotación e ingresos',resp:'Marco / Carlos Hugo',estado:'Concluido'},
+    {riesgo:'Aumento de reclamos por nuevo paquete del mundial — clientes confundidos al comprarlo',prob:'Baja',impacto:'Moderado',mit:'Informar al negocio para que refuercen comunicación sobre el paquete',resp:'Marco',estado:'Pendiente'},
+    {riesgo:'Incremento de detractores por navegación de datos móviles atendidas por asesores nuevos',prob:'Media',impacto:'Alto',mit:'Capacitación en troubleshooting a asesores nuevos + monitoreo estratificado',resp:'Sergio / Valeria',estado:'En Proceso'},
+  ],
+  lecciones: [
+    {aprendimos:'Los role play redujeron errores un 40%.',replicaremos:'Role Play en todos los procesos nuevos.',evitaremos:'Capacitación únicamente teórica.'},
+  ]
+};
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+const score = r => (r.cx==='SI'?1:0)+(r.cal==='SI'?1:0)+(r.cap==='SI'?1:0)+(r.op==='SI'?1:0);
+const priClass = s => s===4?'high':s>=3?'med':'low';
+const scClass  = s => s===4?'sc-high':s>=3?'sc-med':'sc-low';
+const transBadge = s => s===4?'transversal-high':s===3?'transversal-med':'transversal-low';
+const transText  = s => s===4?'Transversal (4/4)':s===3?'Alto (3/4)':'Parcial ('+s+'/4)';
+function badgeEstado(estado, vencido) {
+  if(vencido) return '<span class="badge b-venc">Vencido</span>';
+  const m={Concluido:'b-done','En Proceso':'b-proc',Pendiente:'b-pend'};
+  return '<span class="badge '+(m[estado]||'b-pend')+'">'+estado+'</span>';
+}
+function probClass(p){ return p==='Alta'?'prob-alta':p==='Media'?'prob-media':'prob-baja'; }
+function filteredData(key){ const f=document.getElementById('fechaSelect').value; return f==='all'?DATA[key]:DATA[key].filter(d=>d.fecha===f); }
+
+// ── CHARTS STATE ───────────────────────────────────────────────────────────
+let chartEstado=null, chartPalancas=null;
+const estadoColors={Concluido:'#1baf7a','En Proceso':'#eda100',Pendiente:'#898781',Vencido:'#e34948'};
+const palancaColors={Operaciones:'#2a78d6',Calidad:'#1baf7a',Capacitación:'#eda100',CX:'#4a3aa7'};
+
+// ── RENDERERS ──────────────────────────────────────────────────────────────
+function renderKPIs(){
+  const acc=filteredData('acciones'), proc=filteredData('procesos');
+  const total=acc.length, done=acc.filter(a=>a.estado==='Concluido').length;
+  const inProc=acc.filter(a=>a.estado==='En Proceso').length;
+  const pend=acc.filter(a=>a.estado==='Pendiente').length;
+  const venc=acc.filter(a=>a.vencido).length;
+  const transv=proc.filter(p=>score(p)>=3).length;
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpi-card"><div class="kpi-label">Acciones totales</div><div class="kpi-value">${total}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Concluidas</div><div class="kpi-value c-green">${done}</div><div class="kpi-sub c-green">${total?Math.round(done/total*100):0}%</div></div>
+    <div class="kpi-card"><div class="kpi-label">En proceso</div><div class="kpi-value c-yellow">${inProc}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Pendientes</div><div class="kpi-value c-gray">${pend}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Vencidas</div><div class="kpi-value c-red">${venc}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Proc. transversales ≥3</div><div class="kpi-value c-yellow">${transv}</div></div>`;
+}
+
+function renderAcciones(){
+  const acc=filteredData('acciones');
+  document.getElementById('accionesTbody').innerHTML = acc.length
+    ? acc.map(a=>`<tr>
+        <td>${a.svc}</td>
+        <td style="max-width:160px;font-size:12px;color:var(--text-secondary)">${a.problema}</td>
+        <td style="max-width:160px;font-size:12px">${a.accion}</td>
+        <td>${a.resp}</td>
+        <td><span class="palanca">${a.palanca}</span></td>
+        <td style="font-size:12px">${a.kpiObj}</td>
+        <td style="font-size:12px;font-weight:${a.kpiRes?'500':'400'};color:${a.kpiRes?'#1baf7a':'var(--text-muted)'}">${a.kpiRes||'—'}</td>
+        <td>${badgeEstado(a.estado,a.vencido)}</td>
+        <td style="text-align:center">${a.efectivo==='SI'?'<span style="color:#1baf7a;font-size:16px">✓</span>':a.efectivo===''?'—':'✗'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="9" class="empty">Sin acciones para este filtro</td></tr>';
+}
+
+function renderCharts(){
+  const acc=filteredData('acciones');
+  const ec={Concluido:0,'En Proceso':0,Pendiente:0,Vencido:0};
+  acc.forEach(a=>{ if(a.vencido) ec.Vencido++; else if(ec[a.estado]!==undefined) ec[a.estado]++; });
+  const eLabels=Object.keys(ec).filter(k=>ec[k]>0);
+  const eData=eLabels.map(k=>ec[k]), eColors=eLabels.map(k=>estadoColors[k]);
+  if(chartEstado) chartEstado.destroy();
+  chartEstado=new Chart(document.getElementById('chartEstado'),{type:'doughnut',data:{labels:eLabels,datasets:[{data:eData,backgroundColor:eColors,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'62%'}});
+  document.getElementById('legendEstado').innerHTML=eLabels.map((l,i)=>`<div class="legend-item"><span class="legend-dot" style="background:${eColors[i]}"></span>${l} ${eData[i]}</div>`).join('');
+
+  const pc={};
+  acc.forEach(a=>{ pc[a.palanca]=(pc[a.palanca]||0)+1; });
+  const pLabels=Object.keys(pc), pData=pLabels.map(k=>pc[k]), pColors=pLabels.map(k=>palancaColors[k]||'#888');
+  if(chartPalancas) chartPalancas.destroy();
+  chartPalancas=new Chart(document.getElementById('chartPalancas'),{type:'bar',data:{labels:pLabels,datasets:[{data:pData,backgroundColor:pColors,borderRadius:4,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#898781',font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'},beginAtZero:true},y:{ticks:{color:'#52514e',font:{size:12}},grid:{display:false}}}}});
+  document.getElementById('legendPalancas').innerHTML=pLabels.map((l,i)=>`<div class="legend-item"><span class="legend-dot" style="background:${pColors[i]}"></span>${l} ${pData[i]}</div>`).join('');
+}
+
+function renderProcesos(){
+  const proc=filteredData('procesos');
+  const el=document.getElementById('procesosOfensores');
+  if(!proc.length){el.innerHTML='<div class="empty">Sin procesos para este filtro</div>';return;}
+  const areas=[{k:'cx',label:'CX',cls:'ac-cx'},{k:'cal',label:'Calidad',cls:'ac-cal'},{k:'cap',label:'Capacitación',cls:'ac-cap'},{k:'op',label:'Operación',cls:'ac-op'}];
+  el.innerHTML=[...proc].sort((a,b)=>score(b)-score(a)).map(p=>{
+    const s=score(p);
+    return `<div class="pbar ${priClass(s)}">
+      <div class="pbar-info">
+        <div class="pbar-name">${p.proceso}</div>
+        <div class="pbar-svc">${p.svc}</div>
+        <div class="areas">${areas.map(a=>`<span class="ac ${p[a.k]==='SI'?a.cls:'ac-off'}">${a.label} ${p[a.k]==='SI'?'✓':'✗'}</span>`).join('')}</div>
+      </div>
+      <div class="pbar-right">
+        <span class="badge ${transBadge(s)}">${transText(s)}</span>
+        <div class="pbar-score ${scClass(s)}">${s}/4</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAsesores(){
+  const asArr=filteredData('asesores');
+  const el=document.getElementById('asesoresOfensores');
+  if(!asArr.length){el.innerHTML='<div class="empty">Sin asesores para este filtro</div>';return;}
+  const areas=[{k:'cx',label:'CX',cls:'ac-cx'},{k:'cal',label:'Calidad',cls:'ac-cal'},{k:'cap',label:'Capacitación',cls:'ac-cap'},{k:'op',label:'Operación',cls:'ac-op'}];
+  el.innerHTML=[...asArr].sort((a,b)=>score(b)-score(a)).map(a=>{
+    const s=score(a), init=a.nombre.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    return `<div class="asesor-row">
+      <div class="avatar">${init}</div>
+      <div class="asesor-info">
+        <div class="asesor-name">${a.nombre}</div>
+        <div class="asesor-meta">${a.svc} · ${a.proceso}</div>
+        <div class="areas" style="margin-top:5px">${areas.map(ar=>`<span class="ac ${a[ar.k]==='SI'?ar.cls:'ac-off'}">${ar.label} ${a[ar.k]==='SI'?'✓':'✗'}</span>`).join('')}</div>
+      </div>
+      <div class="asesor-score ${scClass(s)}">${s}/4 áreas</div>
+    </div>`;
+  }).join('');
+}
+
+function renderRiesgos(){
+  document.getElementById('riesgosTbody').innerHTML=DATA.riesgos.map(r=>`<tr>
+    <td style="max-width:220px;font-size:12px">${r.riesgo}</td>
+    <td><span class="${probClass(r.prob)}">${r.prob}</span></td>
+    <td style="font-size:12px;color:var(--text-secondary)">${r.impacto}</td>
+    <td style="max-width:200px;font-size:12px;color:var(--text-secondary)">${r.mit}</td>
+    <td style="font-size:12px">${r.resp}</td>
+    <td>${badgeEstado(r.estado,false)}</td>
+  </tr>`).join('');
+}
+
+function renderLecciones(){
+  document.getElementById('leccionesList').innerHTML=DATA.lecciones.map(l=>`
+    <div class="lesson"><div class="l-icon l-learn">📖</div><p><strong>Lo que aprendimos:</strong> ${l.aprendimos}</p></div>
+    <div class="lesson"><div class="l-icon l-rep">🔄</div><p><strong>Replicaremos:</strong> ${l.replicaremos}</p></div>
+    <div class="lesson"><div class="l-icon l-avoid">🚫</div><p><strong>Evitaremos:</strong> ${l.evitaremos}</p></div>`).join('<hr class="divider">');
+}
+
+// ── INIT & EVENTS ──────────────────────────────────────────────────────────
+function applyFilter(){ renderKPIs(); renderAcciones(); renderCharts(); renderProcesos(); renderAsesores(); }
+function switchTab(btn,id){
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active'); document.getElementById(id).classList.add('active');
+}
+
+applyFilter(); renderRiesgos(); renderLecciones();
+</script>
+</body>
+</html>
